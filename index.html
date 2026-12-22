@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AdminGuru Merdeka SD</title>
+<style>
+:root{--m:#d7192f;--k:#ffc928;--h:#141414;--bg:#faf9f7;--c:#fff;--g:#e8e5e0;--t:#1b1b1b;--s:#6d6a66}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--t);display:flex;min-height:100vh}
+aside{width:260px;background:var(--h);color:#fff;position:fixed;inset:0 auto 0 0;overflow:auto;padding:16px 10px;z-index:5}
+.logo{font-size:20px;font-weight:800;padding:0 8px 10px}.logo b{color:var(--k)}
+aside h4{color:var(--k);font-size:11px;letter-spacing:1px;margin:14px 8px 4px;text-transform:uppercase}
+aside a{display:block;color:#ddd;padding:7px 10px;border-radius:8px;cursor:pointer}
+aside a:hover{background:#2a2a2a}aside a.on{background:var(--m);color:#fff;font-weight:600}
+#cari{width:100%;padding:8px 10px;border-radius:8px;border:0}
+main{margin-left:260px;flex:1;padding:22px;min-width:0}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px;border-bottom:4px solid var(--m);padding-bottom:12px}
+header h1{font-size:21px;flex:1}
+button{font:inherit;border:0;border-radius:999px;padding:8px 15px;background:var(--m);color:#fff;cursor:pointer;font-weight:600}
+button.y{background:var(--k);color:#111}button.d{background:var(--h)}button.o{background:none;border:1px solid var(--g);color:var(--t)}
+.card{background:var(--c);border:1px solid var(--g);border-radius:16px;padding:18px;margin-bottom:16px;overflow:auto}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));margin-bottom:16px}
+.stat{background:var(--c);border-radius:16px;padding:16px;border:1px solid var(--g);border-top:5px solid var(--k);cursor:pointer}
+.stat b{font-size:28px;display:block;color:var(--m)}
+table{width:100%;border-collapse:collapse}th,td{border:1px solid var(--g);padding:7px 9px;text-align:left;vertical-align:top;white-space:pre-wrap}
+th{background:var(--h);color:#fff;font-size:12px}
+input,select,textarea{font:inherit;padding:8px 10px;border:1px solid #ccc;border-radius:8px;width:100%;background:#fff;color:#111}
+textarea{min-height:76px}label{display:block;font-weight:600;font-size:12px;margin-bottom:10px}
+.f{display:grid;gap:0 12px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.bar input,.bar select{width:auto;min-width:180px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal div{border:1px solid var(--g);border-radius:8px;min-height:72px;padding:4px;font-size:12px;cursor:pointer}
+.cal .h{min-height:0;background:var(--h);color:#fff;text-align:center;cursor:default}.cal .now{border:2px solid var(--m)}
+.ev{background:var(--k);color:#111;border-radius:4px;padding:1px 4px;margin-top:2px;overflow:hidden}
+dialog{margin:auto;border:0;border-radius:18px;padding:22px;width:min(720px,94vw);max-height:90vh}dialog::backdrop{background:#0008}
+.muted{color:var(--s)}.ttd{display:flex;justify-content:space-between;text-align:center;margin-top:34px;gap:20px}
+#menu{display:none}
+@media(max-width:800px){aside{display:none}aside.buka{display:block}main{margin:0;padding:12px}#menu{display:inline-block}}
+@media print{aside,header button,.bar,.np{display:none!important}main{margin:0;padding:0}body{display:block;background:#fff}.card{border:0;padding:0;overflow:visible}th{background:#eee;color:#000}}
+</style></head><body>
+<aside id="side"><div class="logo">Admin<b>Guru</b> Merdeka</div><input id="cari" placeholder="Cari menu..."><nav id="nav"></nav></aside>
+<main><header><button id="menu" class="d">☰</button><h1 id="judul"></h1><span id="aksi" class="bar" style="margin:0"></span></header><div id="isi"></div></main>
+<dialog id="dlg"></dialog>
+<script>
+const KEY='adminguru_sd_v1';
+let DB={};try{DB=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){alert('Penyimpanan browser gagal. Segera unduh cadangan di menu Cetak & Ekspor.')}}
+const rows=id=>Array.isArray(DB[id])?DB[id]:(DB[id]=[]);
+const obj=id=>(DB[id]&&!Array.isArray(DB[id]))?DB[id]:(DB[id]={});
+const cfg=()=>Object.assign({smt:'1',kktp:'70',bF:'50',bT:'25',bA:'25'},obj('set'));
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+const MP='Pendidikan Agama,Pendidikan Pancasila,Bahasa Indonesia,Matematika,IPAS,PJOK,Seni Budaya,Bahasa Inggris,Muatan Lokal';
+const DPL='Keimanan dan Ketakwaan terhadap Tuhan YME,Kewargaan,Penalaran Kritis,Kreativitas,Kolaborasi,Kemandirian,Kesehatan,Komunikasi';
+/* format kolom: kunci|Label|tipe|pilihan */
+const F=s=>s.split(';').map(x=>{const[k,l,t,o]=x.split('|');return{k,l,t:t||'text',o:o?o.split(','):[]}});
+const mapel='mapel|Mata Pelajaran|sel|'+MP, smt='smt|Semester|sel|1,2', sis='siswa|Nama Siswa|siswa', tgl='tgl|Tanggal|date';
+const M={};
+function mod(g,id,l,f,info){M[id]={g,l,info,f:f?F(f):null}}
+let G='Utama';
+mod(G,'dash','Dashboard');
+mod(G,'identitas','Identitas Sekolah & Guru');
+mod(G,'pd','Identitas Peserta Didik','nama|Nama Lengkap;nis|NIS;nisn|NISN;jk|Jenis Kelamin|sel|Laki-laki,Perempuan;ttl|Tempat, Tanggal Lahir;agama|Agama;ortu|Nama Orang Tua/Wali;hp|No. HP Orang Tua;alamat|Alamat|area');
+mod(G,'kalender','Kalender','tgl|Tanggal|date;ket|Kegiatan;jenis|Jenis|sel|Efektif,Libur,Asesmen,Kegiatan Sekolah');
+G='Perencanaan';
+mod(G,'pendidikan','Pendidikan (Kurikulum)','komp|Komponen;uraian|Uraian|area','Visi, misi, tujuan, dan karakteristik kurikulum satuan pendidikan.');
+mod(G,'perencanaan','Perencanaan Pembelajaran',mapel+';topik|Topik;model|Model/Metode;aktivitas|Aktivitas (memahami, mengaplikasi, merefleksi)|area;asesmen|Rencana Asesmen|area');
+mod(G,'cp','Capaian Pembelajaran (CP)',mapel+';fase|Fase|sel|A,B,C;elemen|Elemen;cp|Capaian Pembelajaran|area','Salin CP resmi terbaru dari Kemendikdasmen.');
+mod(G,'tp','Tujuan Pembelajaran (TP)','kode|Kode TP;'+mapel+';elemen|Elemen;tp|Tujuan Pembelajaran|area');
+mod(G,'atp','Alur Tujuan Pembelajaran (ATP)','urut|Urutan|num;'+mapel+';tp|Tujuan Pembelajaran|area;materi|Materi;jp|Alokasi JP|num;'+smt);
+mod(G,'prota','Program Tahunan (PROTA)',mapel+';'+smt+';materi|Materi/Lingkup;jp|Alokasi JP|num');
+mod(G,'promes','Program Semester (PROMES)',mapel+';'+smt+';materi|Materi;jp|JP|num;bulan|Bulan;minggu|Minggu ke-');
+mod(G,'modul','Modul Ajar','judul|Judul Modul;'+mapel+';waktu|Alokasi Waktu;tp|Tujuan Pembelajaran|area;profil|Dimensi Profil Lulusan|sel|'+DPL+';media|Media & Sumber Belajar|area;langkah|Langkah Pembelajaran|area;asesmen|Asesmen|area;lkpd|LKPD|area');
+mod(G,'rpp','RPP',tgl+';'+mapel+';topik|Topik;tp|Tujuan Pembelajaran|area;pendahuluan|Pendahuluan|area;inti|Kegiatan Inti|area;penutup|Penutup|area;asesmen|Asesmen|area');
+mod(G,'jadwal','Jadwal Pelajaran','hari|Hari|sel|Senin,Selasa,Rabu,Kamis,Jumat,Sabtu;jam|Jam (07.00-07.35);'+mapel+';guru|Guru');
+G='Harian';
+mod(G,'jurnal','Jurnal Mengajar',tgl+';jam|Jam ke-;'+mapel+';materi|Materi;kegiatan|Kegiatan|area;hambatan|Hambatan & Tindak Lanjut|area');
+mod(G,'hadirS','Daftar Hadir Siswa');
+mod(G,'hadirG','Daftar Hadir Guru',tgl+';nama|Nama Guru;status|Status|sel|Hadir,Sakit,Izin,Dinas,Alpa;datang|Jam Datang;pulang|Jam Pulang;ket|Keterangan');
+mod(G,'agenda','Agenda Harian Guru',tgl+';agenda|Agenda|area;hasil|Hasil|area;status|Status|sel|Rencana,Berjalan,Selesai');
+mod(G,'bukukelas','Buku Administrasi Kelas','jenis|Jenis|sel|Struktur Organisasi,Jadwal Piket,Tata Tertib,Kesepakatan Kelas,Denah Duduk,Kas Kelas,Lainnya;isi|Isi|area');
+G='Asesmen & Nilai';
+mod(G,'asesmen','Asesmen Diagnostik & Formatif',tgl+';jenis|Jenis|sel|Diagnostik Kognitif,Diagnostik Non-Kognitif,Formatif,Sumatif;'+sis+';'+mapel+';teknik|Teknik|sel|Observasi,Tes Tulis,Tes Lisan,Unjuk Kerja,Proyek,Portofolio;hasil|Hasil|area;tindak|Tindak Lanjut|area');
+mod(G,'bank','Bank Soal',mapel+';tp|TP/Materi;bentuk|Bentuk|sel|Pilihan Ganda,Isian,Uraian,Menjodohkan,Benar-Salah;level|Level|sel|Mudah,Sedang,Sulit;soal|Soal|area;kunci|Kunci Jawaban|area');
+mod(G,'kisi','Kisi-Kisi Soal',mapel+';tp|Tujuan Pembelajaran|area;materi|Materi;indikator|Indikator Soal|area;level|Level Kognitif|sel|C1,C2,C3,C4,C5,C6;bentuk|Bentuk Soal;no|Nomor Soal');
+mod(G,'nilai','Penilaian & Pengolahan Nilai',sis+';'+mapel+';'+smt+';tp|TP/Lingkup Materi;formatif|Formatif (0-100)|num;sts|Sumatif Tengah Semester|num;sas|Sumatif Akhir Semester|num','Komponen yang kosong tidak dihitung; bobot komponen lain disesuaikan otomatis.');
+mod(G,'rekap','Rekap Nilai');
+mod(G,'deskripsi','Deskripsi Capaian Kompetensi');
+mod(G,'rapor','Rapor Peserta Didik');
+mod(G,'analisis','Analisis Hasil Asesmen');
+mod(G,'remedial','Remedial & Pengayaan',sis+';'+mapel+';program|Program|sel|Remedial,Pengayaan;materi|Materi;kegiatan|Kegiatan|area;awal|Nilai Awal|num;akhir|Nilai Akhir|num');
+G='Karakter & Kesiswaan';
+mod(G,'koku','Projek Kokurikuler','tema|Tema;judul|Judul Kegiatan;'+smt+';dimensi|Dimensi Utama|sel|'+DPL+';tujuan|Tujuan|area;kegiatan|Alur Kegiatan|area;jadwal|Jadwal');
+mod(G,'profil','P5 / Profil Lulusan',sis+';'+smt+';dimensi|Dimensi|sel|'+DPL+';capaian|Capaian|sel|Berkembang,Cakap,Mahir;catatan|Catatan|area','8 dimensi profil lulusan (penguatan setelah era P5).');
+mod(G,'catatan','Catatan Perkembangan Siswa',tgl+';'+sis+';'+smt+';aspek|Aspek|sel|Akademik,Sikap,Sosial-Emosional,Motorik,Bakat;catatan|Catatan|area');
+mod(G,'mutasi','Buku Mutasi Siswa',tgl+';nama|Nama Siswa;jenis|Jenis|sel|Masuk,Keluar;sekolah|Sekolah Asal/Tujuan;alasan|Alasan|area');
+mod(G,'inventaris','Inventaris Kelas','barang|Nama Barang;kode|Kode;jumlah|Jumlah|num;kondisi|Kondisi|sel|Baik,Rusak Ringan,Rusak Berat;ket|Keterangan');
+mod(G,'kejadian','Catatan Kejadian Kelas',tgl+';'+sis+';kejadian|Kejadian|area;tindakan|Tindakan|area');
+mod(G,'bimbingan','Buku Bimbingan Siswa',tgl+';'+sis+';masalah|Permasalahan|area;solusi|Bimbingan/Solusi|area;tindak|Tindak Lanjut|area');
+mod(G,'penghubung','Buku Penghubung Orang Tua',tgl+';'+sis+';pesan|Pesan Guru|area;tanggapan|Tanggapan Orang Tua|area');
+G='Guru & Sekolah';
+mod(G,'refleksi','Refleksi Guru',tgl+';baik|Yang berjalan baik|area;kendala|Kendala|area;rencana|Rencana perbaikan|area');
+mod(G,'supervisi','Supervisi Akademik',tgl+';supervisor|Supervisor;aspek|Aspek yang Diamati;skor|Skor (1-4)|num;temuan|Temuan|area;tindak|Tindak Lanjut|area');
+mod(G,'surat','Administrasi Surat',tgl+';jenis|Jenis|sel|Surat Masuk,Surat Keluar;nomor|Nomor Surat;pihak|Dari/Kepada;perihal|Perihal;isi|Isi Ringkas|area');
+mod(G,'arsip','Arsip Dokumen','nama|Nama Dokumen;kategori|Kategori;tgl|Tanggal|date;lokasi|Tautan atau Lokasi Simpan;ket|Keterangan|area');
+G='Alat';
+mod(G,'generator','Asisten Generator');mod(G,'ekspor','Cetak & Ekspor');mod(G,'setting','Pengaturan Aplikasi');
+
+let cur='dash',q='',pilih='',bulan=today().slice(0,7),tglHadir=today();
+const siswa=()=>rows('pd');
+const nama=id=>(siswa().find(s=>s.id===id)||{}).nama||'(siswa dihapus)';
+const tampil=(f,v)=>f.t==='siswa'?(v?nama(v):''):(v??'');
+const tabel=(h,b)=>`<table><thead><tr>${h.map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${b.length?b.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${h.length}" class="muted">Belum ada data.</td></tr>`}</tbody></table>`;
+const card=h=>`<div class="card">${h}</div>`;
+
+/* ---------- hitung nilai ---------- */
+function akhir(r){const c=cfg();let s=0,w=0;[['formatif',c.bF],['sts',c.bT],['sas',c.bA]].forEach(([k,b])=>{if(r[k]!==''&&r[k]!=null&&+b>0){s+=+r[k]*+b;w+=+b}});return w?s/w:null}
+const rata=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const fmt=n=>n==null?'-':(Math.round(n*10)/10).toLocaleString('id-ID');
+function rekap(){const g={};rows('nilai').filter(r=>r.smt===cfg().smt&&akhir(r)!=null&&siswa().some(s=>s.id===r.siswa)).forEach(r=>{(g[r.siswa+'|'+r.mapel]??=[]).push(r)});
+return Object.values(g).map(a=>{const t=a.map(r=>({tp:r.tp||'materi yang dipelajari',n:akhir(r)})).sort((x,y)=>y.n-x.n);return{siswa:a[0].siswa,mapel:a[0].mapel,n:rata(t.map(x=>x.n)),t}})
+.sort((a,b)=>nama(a.siswa).localeCompare(nama(b.siswa))||a.mapel.localeCompare(b.mapel))}
+function desk(x){const k=+cfg().kktp,hi=x.t[0],lo=x.t[x.t.length-1];let s=hi.n>=k?`Ananda ${nama(x.siswa)} menunjukkan penguasaan yang baik dalam ${hi.tp}.`:`Ananda ${nama(x.siswa)} masih memerlukan pendampingan dalam ${hi.tp}.`;
+if(x.t.length>1&&lo.tp!==hi.tp)s+=lo.n<k?` Perlu bimbingan dalam ${lo.tp}.`:` Kemampuan dalam ${lo.tp} dapat terus ditingkatkan.`;return s}
+const smtDari=d=>+String(d).slice(5,7)>=7?'1':'2';
+function hadirRekap(id){const h={H:0,S:0,I:0,A:0};Object.entries(obj('hadir')).forEach(([d,v])=>{if(smtDari(d)===cfg().smt&&h[v[id]]!=null)h[v[id]]++});return h}
+const kop=()=>{const i=obj('id');return`<div style="text-align:center;margin-bottom:14px"><h2>${esc(i.sekolah||'NAMA SEKOLAH')}</h2><div>${esc(i.alamat||'')}</div><div>Kelas ${esc(i.kelas||'-')} · Semester ${esc(cfg().smt)} · Tahun Ajaran ${esc(i.ta||'-')}</div></div>`};
+const ttd=()=>{const i=obj('id');return`<div class="ttd"><div>Mengetahui,<br>Kepala Sekolah<br><br><br><br><u>${esc(i.kepsek||'....................')}</u><br>NIP ${esc(i.nipKepsek||'')}</div><div>${esc(i.kota||'..........')}, ${new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'})}<br>Guru Kelas<br><br><br><br><u>${esc(i.guru||'....................')}</u><br>NIP ${esc(i.nipGuru||'')}</div></div>`};
+
+/* ---------- formulir ---------- */
+function input(f,v){const a=`name="${f.k}"`;
+if(f.t==='area')return`<textarea ${a}>${esc(v)}</textarea>`;
+if(f.t==='sel')return`<select ${a}>${f.o.map(o=>`<option ${o===v?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+if(f.t==='siswa')return`<select ${a} required><option value="">Pilih siswa</option>${siswa().map(s=>`<option value="${esc(s.id)}" ${s.id===v?'selected':''}>${esc(s.nama)}</option>`).join('')}</select>`;
+return`<input ${a} type="${f.t==='num'?'number':f.t}" ${f.t==='num'?'min="0" step="any"'+(['formatif','sts','sas','awal','akhir'].includes(f.k)?' max="100"':''):''} value="${esc(v)}">`}
+function isian(id,rid,preset){const m=M[id],r=rows(id).find(x=>x.id===rid)||Object.assign({tgl:today(),smt:cfg().smt},preset);
+if(m.f.some(f=>f.t==='siswa')&&!siswa().length){alert('Isi dulu Identitas Peserta Didik.');return}
+const d=$('#dlg');d.innerHTML=`<form><h3 style="margin-bottom:14px">${rid?'Ubah':'Tambah'}: ${esc(m.l)}</h3><div class="f">${m.f.map(f=>`<label>${esc(f.l)}${input(f,r[f.k]??'')}</label>`).join('')}</div><div class="bar" style="margin:8px 0 0"><button>Simpan</button><button type="button" class="o" id="batal">Batal</button></div></form>`;
+d.querySelector('#batal').onclick=()=>d.close();
+d.querySelector('form').onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));const a=rows(id),i=a.findIndex(x=>x.id===rid);if(i>=0)a[i]={...a[i],...v};else a.push({id:uid(),...v});save();d.close();render()};d.showModal()}
+function hapus(id,rid){if(confirm('Hapus data ini?')){DB[id]=rows(id).filter(x=>x.id!==rid);save();render()}}
+function daftar(id){const m=M[id];let a=[...rows(id)];if(m.f.some(f=>f.k==='tgl'))a.sort((x,y)=>String(y.tgl).localeCompare(String(x.tgl)));
+const extra=id==='nilai'?['Nilai Akhir']:[];
+a=a.filter(r=>m.f.map(f=>tampil(f,r[f.k])).join(' ').toLowerCase().includes(q.toLowerCase()));
+return tabel(['No',...m.f.map(f=>f.l),...extra,'Aksi'],a.map((r,i)=>[i+1,...m.f.map(f=>esc(tampil(f,r[f.k]))),...(extra.length?[`<b>${fmt(akhir(r))}</b>`]:[]),`<span class="np"><button class="y" onclick="isian('${id}','${esc(r.id)}')">Ubah</button> <button onclick="hapus('${id}','${esc(r.id)}')">Hapus</button></span>`])).replace(/<th>Aksi/,'<th class="np">Aksi').replace(/<td><span class="np">/g,'<td class="np"><span>')}
+const bar=id=>`<div class="bar"><button onclick="isian('${id}')">+ Tambah</button><input placeholder="Cari data..." value="${esc(q)}" oninput="q=this.value;document.querySelector('#tb').innerHTML=daftar('${id}')"></div>`;
+
+/* ---------- halaman khusus ---------- */
+const V={
+dash(){const s=siswa(),h=obj('hadir')[today()]||{},ag=rows('kalender').filter(k=>k.tgl>=today()).sort((a,b)=>a.tgl.localeCompare(b.tgl)).slice(0,5);
+const st=[['Peserta Didik',s.length,'pd'],['Hadir Hari Ini',s.filter(x=>h[x.id]==='H').length,'hadirS'],['Modul Ajar',rows('modul').length,'modul'],['Bank Soal',rows('bank').length,'bank'],['Entri Nilai',rows('nilai').length,'nilai'],['Jurnal',rows('jurnal').length,'jurnal']];
+return card(`<h2>Halo, ${esc(obj('id').guru||'Bapak/Ibu Guru')} 👋</h2><p class="muted">${new Date().toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</p>${!s.length?'<p style="margin-top:10px"><button class="y" onclick="contoh()">Coba dengan data contoh</button></p>':''}`)+`<div class="grid">${st.map(([l,n,id])=>`<div class="stat" onclick="go('${id}')"><b>${n}</b>${l}</div>`).join('')}</div>`+card('<h3>Agenda Terdekat</h3>'+tabel(['Tanggal','Kegiatan','Jenis'],ag.map(k=>[esc(k.tgl),esc(k.ket),esc(k.jenis)])))},
+identitas(){const i=obj('id'),f=F('sekolah|Nama Sekolah;npsn|NPSN;alamat|Alamat Sekolah;kota|Kota;kepsek|Nama Kepala Sekolah;nipKepsek|NIP Kepala Sekolah;guru|Nama Guru;nipGuru|NIP/NUPTK Guru;kelas|Kelas;ta|Tahun Ajaran;email|Email Guru;hp|No. HP Guru');
+return card(`<form id="fid"><div class="f">${f.map(x=>`<label>${x.l}${input(x,i[x.k]??'')}</label>`).join('')}</div><button>Simpan Identitas</button></form>`)},
+kalender(){const[y,mo]=bulan.split('-').map(Number),awal=new Date(y,mo-1,1).getDay(),n=new Date(y,mo,0).getDate();let c=['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map(x=>`<div class="h">${x}</div>`).join('')+'<span></span>'.repeat(awal);
+for(let d=1;d<=n;d++){const t=`${bulan}-${String(d).padStart(2,'0')}`;c+=`<div class="${t===today()?'now':''}" onclick="isian('kalender',null,{tgl:'${t}'})"><b>${d}</b>${rows('kalender').filter(k=>k.tgl===t).map(k=>`<div class="ev">${esc(k.ket)}</div>`).join('')}</div>`}
+return card(`<div class="bar"><input type="month" value="${bulan}" onchange="if(this.value){bulan=this.value;render()}"></div><div class="cal">${c}</div>`)+card(bar('kalender')+`<div id="tb">${daftar('kalender')}</div>`)},
+hadirS(){const h=obj('hadir')[tglHadir]||{};return card(`<div class="bar"><input type="date" value="${tglHadir}" onchange="if(this.value){tglHadir=this.value;render()}"><button class="y" onclick="semuaHadir()">Tandai semua hadir</button></div>`+tabel(['Nama',`Status ${tglHadir}`,'Hadir','Sakit','Izin','Alpa'],siswa().map(s=>{const r=hadirRekap(s.id);return[esc(s.nama),`<select onchange="absen('${esc(s.id)}',this.value)">${[['','-'],['H','Hadir'],['S','Sakit'],['I','Izin'],['A','Alpa']].map(([v,l])=>`<option value="${v}" ${h[s.id]===v?'selected':''}>${l}</option>`).join('')}</select>`,r.H,r.S,r.I,r.A]}))+`<p class="muted">Rekap dihitung untuk semester ${cfg().smt}.</p>`)},
+rekap(){return card(kop()+tabel(['Nama','Mata Pelajaran','Nilai','Status'],rekap().map(x=>[esc(nama(x.siswa)),esc(x.mapel),fmt(x.n),x.n>=+cfg().kktp?'Tercapai':'<b style="color:var(--m)">Belum tercapai</b>'])))},
+deskripsi(){return card(tabel(['Nama','Mata Pelajaran','Deskripsi Capaian'],rekap().map(x=>[esc(nama(x.siswa)),esc(x.mapel),esc(desk(x))]))+'<p class="muted">Draf otomatis dari nama TP pada menu Penilaian. Periksa kembali sebelum dipakai.</p>')},
+rapor(){const s=siswa();if(!s.length)return card('Isi dulu Identitas Peserta Didik.');if(!s.some(x=>x.id===pilih))pilih=s[0].id;const a=s.find(x=>x.id===pilih),h=hadirRekap(pilih),mine=id=>rows(id).filter(r=>r.siswa===pilih&&r.smt===cfg().smt);
+return card(`<div class="bar"><select onchange="pilih=this.value;render()">${s.map(x=>`<option value="${esc(x.id)}" ${x.id===pilih?'selected':''}>${esc(x.nama)}</option>`).join('')}</select></div>${kop()}<h3 style="text-align:center">LAPORAN HASIL BELAJAR</h3><p>Nama: <b>${esc(a.nama)}</b><br>NIS/NISN: ${esc(a.nis||'-')} / ${esc(a.nisn||'-')}</p><br>`+
+tabel(['Mata Pelajaran','Nilai','Capaian Kompetensi'],rekap().filter(x=>x.siswa===pilih).map(x=>[esc(x.mapel),Math.round(x.n),esc(desk(x))]))+'<br><h4>Profil Lulusan</h4>'+tabel(['Dimensi','Capaian','Catatan'],mine('profil').map(r=>[esc(r.dimensi),esc(r.capaian),esc(r.catatan)]))+'<br><h4>Catatan Guru</h4>'+tabel(['Aspek','Catatan'],mine('catatan').map(r=>[esc(r.aspek),esc(r.catatan)]))+`<br><h4>Ketidakhadiran</h4><p>Sakit: ${h.S} hari · Izin: ${h.I} hari · Tanpa keterangan: ${h.A} hari</p>${ttd()}<p style="text-align:center;margin-top:24px">Orang Tua/Wali<br><br><br>....................</p>`)},
+analisis(){const g={};rows('nilai').filter(r=>r.smt===cfg().smt&&akhir(r)!=null&&siswa().some(s=>s.id===r.siswa)).forEach(r=>(g[r.mapel+'|'+(r.tp||'-')]??=[]).push(akhir(r)));const k=+cfg().kktp;
+return card(tabel(['Mapel','TP','Jumlah','Rata-rata','Terendah','Tertinggi','Ketuntasan'],Object.entries(g).map(([key,a])=>{const[m,t]=[key.slice(0,key.indexOf('|')),key.slice(key.indexOf('|')+1)],p=Math.round(a.filter(n=>n>=k).length/a.length*100);return[esc(m),esc(t),a.length,fmt(rata(a)),fmt(Math.min(...a)),fmt(Math.max(...a)),`${p}%<div style="height:6px;background:var(--g)"><div style="height:6px;width:${p}%;background:var(--m)"></div></div>`]})))},
+remedial(){return card('<h3>Saran otomatis dari rekap nilai</h3>'+tabel(['Nama','Mapel','Nilai','Saran'],rekap().map(x=>[esc(nama(x.siswa)),esc(x.mapel),fmt(x.n),x.n<+cfg().kktp?'Remedial':'Pengayaan'])))+card(bar('remedial')+`<div id="tb">${daftar('remedial')}</div>`)},
+generator(){return card(`<p class="muted">Penyusun draf berbasis templat (bukan AI). Hasilnya disimpan ke menu tujuan dan bisa Anda ubah.</p><form id="gen"><div class="f"><label>Buat<select name="jenis"><option value="modul">Modul Ajar</option><option value="rpp">RPP</option><option value="kisi">Kisi-Kisi Soal</option></select></label><label>Mata Pelajaran<select name="mapel">${MP.split(',').map(x=>`<option>${x}</option>`).join('')}</select></label><label>Topik<input name="topik" required placeholder="contoh: Penjumlahan sampai 20"></label><label>Alokasi Waktu<input name="waktu" value="2 x 35 menit"></label></div><button>Buat Draf</button></form>`)},
+ekspor(){return card(`<h3>Ekspor satu menu</h3><div class="bar"><select id="pm">${Object.entries(M).filter(([,m])=>m.f).map(([k,m])=>`<option value="${k}">${m.l}</option>`).join('')}</select><button onclick="csv($('#pm').value)">Unduh Excel (CSV)</button><button class="y" onclick="word($('#pm').value)">Unduh Word (.doc)</button></div><p class="muted">Untuk PDF: buka menu yang diinginkan, klik Cetak, lalu pilih "Simpan sebagai PDF".</p>`)+card(`<h3>Cadangan data</h3><div class="bar"><button class="d" onclick="backup()">Unduh cadangan (JSON)</button><label style="margin:0">Pulihkan: <input type="file" accept=".json" onchange="restore(this.files[0])"></label></div>`)},
+setting(){const c=cfg();return card(`<form id="fset"><div class="f"><label>Semester Aktif<select name="smt"><option ${c.smt==='1'?'selected':''}>1</option><option ${c.smt==='2'?'selected':''}>2</option></select></label>${[['kktp','Batas Ketercapaian (KKTP)'],['bF','Bobot Formatif (%)'],['bT','Bobot STS (%)'],['bA','Bobot SAS (%)']].map(([k,l])=>`<label>${l}<input type="number" min="0" max="100" name="${k}" value="${esc(c[k])}" required></label>`).join('')}</div><button>Simpan Pengaturan</button></form>`)+card('<h3>Hapus semua data</h3><p class="muted">Unduh cadangan terlebih dahulu.</p><button onclick="reset()">Hapus semua</button>')}
+};
+function absen(id,v){(obj('hadir')[tglHadir]??={})[id]=v;save();render()}
+function semuaHadir(){const d=(obj('hadir')[tglHadir]??={});siswa().forEach(s=>{if(!d[s.id])d[s.id]='H'});save();render()}
+
+/* ---------- ekspor ---------- */
+function unduh(n,isi,tipe){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([isi],{type:tipe}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+const matriks=id=>{const m=M[id];return[m.f.map(f=>f.l),...rows(id).map(r=>m.f.map(f=>String(tampil(f,r[f.k]))))]};
+function csv(id){unduh(id+'.csv','\ufeff'+matriks(id).map(r=>r.map(c=>'"'+(/^[=+\-@]/.test(c)?"'":'')+c.replace(/"/g,'""')+'"').join(';')).join('\r\n'),'text/csv')}
+function word(id){const[h,...b]=matriks(id);unduh(id+'.doc',`<html><head><meta charset="utf-8"><style>@page{size:A4 landscape}body{font-family:Arial;font-size:11pt}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:4px}</style></head><body>${kop()}<h3>${esc(M[id].l)}</h3>${tabel(h,b.map(r=>r.map(esc)))}${ttd()}</body></html>`,'application/msword')}
+function backup(){unduh(`cadangan-adminguru-${today()}.json`,JSON.stringify(DB),'application/json')}
+function restore(f){if(!f)return;f.text().then(t=>{const d=JSON.parse(t);if(!d||typeof d!=='object'||Array.isArray(d))throw 0;if(!confirm('Ganti seluruh data dengan isi cadangan?'))return;DB=d;save();render()}).catch(()=>alert('Berkas cadangan tidak valid.'))}
+function reset(){if(confirm('Yakin menghapus SEMUA data?')){DB={};save();render()}}
+function contoh(){DB.pd=[{id:'c1',nama:'Alya (contoh)',nis:'001',jk:'Perempuan'},{id:'c2',nama:'Bima (contoh)',nis:'002',jk:'Laki-laki'}];
+DB.nilai=[['c1','Penjumlahan sampai 20',90,85,88],['c1','Mengenal bangun datar',78,75,80],['c2','Penjumlahan sampai 20',65,60,62],['c2','Mengenal bangun datar',80,72,75]].map((x,i)=>({id:'n'+i,siswa:x[0],mapel:'Matematika',smt:cfg().smt,tp:x[1],formatif:x[2],sts:x[3],sas:x[4]}));
+DB.kalender=[{id:'k1',tgl:today(),ket:'Contoh kegiatan',jenis:'Kegiatan Sekolah'}];save();render()}
+
+function generate(v){const t=v.topik.trim(),tp=`Peserta didik mampu memahami dan menerapkan ${t} melalui kegiatan konkret.`;
+const awal='Salam, doa, lagu atau tepuk semangat, papan perasaan, pertanyaan pemantik.',inti=`1. Memahami: mengamati benda nyata/gambar tentang ${t}.\n2. Mengaplikasi: permainan kelompok dengan media sensorik.\n3. Merefleksi: menceritakan hasil temuan.`,tutup='Refleksi emosi, simpulan bersama, apresiasi, doa.',as='Observasi, unjuk kerja, dan tanya jawab lisan.';
+const r={id:uid(),mapel:v.mapel,tp};
+if(v.jenis==='modul')Object.assign(r,{judul:t,waktu:v.waktu,profil:'Penalaran Kritis',media:'Benda konkret, kartu gambar, lembar aktivitas',langkah:`Awal: ${awal}\n\nInti:\n${inti}\n\nPenutup: ${tutup}`,asesmen:as,lkpd:`Ayo amati, lalu lingkari atau gambar contoh ${t}.`});
+else if(v.jenis==='rpp')Object.assign(r,{tgl:today(),topik:t,pendahuluan:awal,inti,penutup:tutup,asesmen:as});
+else Object.assign(r,{materi:t,indikator:`Disajikan gambar/cerita, peserta didik dapat menentukan jawaban terkait ${t}.`,level:'C2',bentuk:'Pilihan Ganda',no:'1'});
+rows(v.jenis).push(r);save();go(v.jenis)}
+
+/* ---------- navigasi ---------- */
+function nav(){const f=$('#cari').value.toLowerCase();let h='',g='';Object.entries(M).forEach(([k,m])=>{if(!m.l.toLowerCase().includes(f))return;if(m.g!==g){g=m.g;h+=`<h4>${g}</h4>`}h+=`<a class="${k===cur?'on':''}" onclick="go('${k}')">${m.l}</a>`});$('#nav').innerHTML=h}
+function render(){const m=M[cur];$('#judul').textContent=m.l;$('#aksi').innerHTML='<button class="d" onclick="window.print()">🖨 Cetak</button>';
+$('#isi').innerHTML=V[cur]?V[cur]():card((m.info?`<p class="muted" style="margin-bottom:10px">${m.info}</p>`:'')+bar(cur)+`<div id="tb">${daftar(cur)}</div>`);
+const fid=$('#fid');if(fid)fid.onsubmit=e=>{e.preventDefault();DB.id=Object.fromEntries(new FormData(fid));save();alert('Identitas tersimpan.')};
+const fs=$('#fset');if(fs)fs.onsubmit=e=>{e.preventDefault();DB.set=Object.fromEntries(new FormData(fs));save();alert('Pengaturan tersimpan.')};
+const gn=$('#gen');if(gn)gn.onsubmit=e=>{e.preventDefault();generate(Object.fromEntries(new FormData(gn)))};nav()}
+function go(k){cur=k;q='';$('#side').classList.remove('buka');render();scrollTo(0,0)}
+$('#cari').oninput=nav;$('#menu').onclick=()=>$('#side').classList.toggle('buka');
+render();
+</script></body></html>
